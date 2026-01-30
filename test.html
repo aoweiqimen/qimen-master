@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>奇门遁甲 - 免费3次测试</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 min-h-screen text-white p-4">
+
+    <div class="max-w-2xl mx-auto mt-10">
+        <!-- 标题 -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold mb-2">奇门遁甲 AI 解盘</h1>
+            <p class="text-gray-300">新用户免费体验 3 次</p>
+        </div>
+
+        <!-- 用户状态卡片 -->
+        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 mb-6 border border-white/20">
+            <div class="flex justify-between items-center">
+                <div>
+                    <span class="text-gray-300 text-sm">当前用户：</span>
+                    <span id="displayEmail" class="font-bold text-yellow-400 ml-2">未登录</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-gray-300 text-sm">剩余次数：</span>
+                    <span id="displayCredits" class="text-3xl font-bold text-green-400 ml-2">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 输入表单 -->
+        <div id="inputSection" class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 space-y-4">
+            
+            <!-- 邮箱输入 -->
+            <div>
+                <label class="block text-sm font-medium mb-2">邮箱地址（作为用户ID）</label>
+                <input type="email" id="userEmail" placeholder="test@example.com" 
+                    class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400">
+            </div>
+
+            <!-- 奇门数据 -->
+            <div>
+                <label class="block text-sm font-medium mb-2">奇门局数据</label>
+                <textarea id="qimenData" rows="3" placeholder="例如：阳遁一局，甲子戊，天蓬星临生门..." 
+                    class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400"></textarea>
+            </div>
+
+            <!-- 问题 -->
+            <div>
+                <label class="block text-sm font-medium mb-2">您的问题</label>
+                <input type="text" id="question" placeholder="例如：今天适合签约吗？" 
+                    class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400">
+            </div>
+
+            <!-- 年命（选填） -->
+            <div>
+                <label class="block text-sm font-medium mb-2">出生年份（选填）</label>
+                <input type="number" id="yearFate" placeholder="1990" 
+                    class="w-32 px-4 py-3 rounded-xl bg-white/10 border border-white/30 text-white placeholder-gray-400 focus:outline-none focus:border-yellow-400">
+            </div>
+
+            <!-- 提交按钮 -->
+            <button onclick="startPrediction()" id="submitBtn"
+                class="w-full py-4 bg-gradient-to-r from-yellow-500 to-pink-500 hover:from-yellow-400 hover:to-pink-400 rounded-xl font-bold text-lg shadow-lg transition-all mt-4">
+                开始解盘（消耗1次）
+            </button>
+        </div>
+
+        <!-- 思考中 -->
+        <div id="thinking" class="hidden bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20">
+            <div class="animate-spin w-12 h-12 border-4 border-white/30 border-t-white rounded-full mx-auto mb-4"></div>
+            <p class="text-lg">AI 正在分析奇门格局...</p>
+            <p class="text-sm text-gray-400 mt-2">请稍候 10-20 秒</p>
+        </div>
+
+        <!-- 结果显示 -->
+        <div id="resultSection" class="hidden bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 mt-6">
+            <h3 class="text-xl font-bold mb-4 text-yellow-400">解盘结果</h3>
+            <div id="resultContent" class="whitespace-pre-wrap leading-relaxed text-gray-100"></div>
+            
+            <button onclick="resetForm()" 
+                class="mt-6 w-full py-3 bg-white/20 hover:bg-white/30 rounded-xl transition">
+                再测一次
+            </button>
+        </div>
+
+        <!-- 额度不足提示 -->
+        <div id="noCredits" class="hidden bg-white/10 backdrop-blur-lg rounded-2xl p-8 text-center border border-white/20 mt-6">
+            <div class="text-5xl mb-4">💎</div>
+            <h3 class="text-2xl font-bold mb-2">免费次数已用完</h3>
+            <p class="text-gray-300 mb-6">您的 3 次免费体验机会已使用完毕</p>
+            <button onclick="alert('请联系客服充值')" 
+                class="px-8 py-3 bg-gradient-to-r from-yellow-500 to-pink-500 rounded-xl font-bold shadow-lg">
+                升级 VIP 无限次
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ✅ 已配置好的信息（你的真实项目）
+        const CONFIG = {
+            SUPABASE_URL: 'https://wmvdkfergvfnjwpyokrh.supabase.co',
+            SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndtdmRrZmVyZ3Zmbmp3cHlva3JoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njk3NjQ5NzMsImV4cCI6MjA4NTM0MDk3M30.S22dyeyBSPBXUVtP7EAa-8N3-72eiPKRc4EJ3-I89G0',
+            FUNCTION_NAME: 'generate-qimen-result'
+        };
+
+        // 页面加载时检查本地存储的邮箱
+        window.onload = function() {
+            const savedEmail = localStorage.getItem('userEmail');
+            if (savedEmail) {
+                document.getElementById('userEmail').value = savedEmail;
+                checkCredits(savedEmail);
+            }
+        };
+
+        // 查询剩余次数
+        async function checkCredits(email) {
+            try {
+                const res = await fetch(`${CONFIG.SUPABASE_URL}/rest/v1/user_credits?email=eq.${email}&select=remaining_credits,is_vip`, {
+                    headers: {
+                        'apikey': CONFIG.SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+                    }
+                });
+                const data = await res.json();
+                
+                if (data && data[0]) {
+                    document.getElementById('displayCredits').textContent = data[0].remaining_credits;
+                    document.getElementById('displayEmail').textContent = email.split('@')[0];
+                    
+                    if (data[0].is_vip) {
+                        document.getElementById('displayCredits').textContent = '∞ VIP';
+                    }
+                } else {
+                    // 新用户，显示3次
+                    document.getElementById('displayCredits').textContent = '3';
+                    document.getElementById('displayEmail').textContent = email.split('@')[0];
+                }
+            } catch (e) {
+                console.error('查询失败:', e);
+            }
+        }
+
+        // 开始预测
+        async function startPrediction() {
+            const email = document.getElementById('userEmail').value;
+            const qimenData = document.getElementById('qimenData').value;
+            const question = document.getElementById('question').value;
+            const yearFate = document.getElementById('yearFate').value;
+
+            if (!email || !qimenData || !question) {
+                alert('请填写完整信息（邮箱、奇门局、问题）');
+                return;
+            }
+
+            // 保存邮箱到本地
+            localStorage.setItem('userEmail', email);
+            
+            // 显示思考状态
+            document.getElementById('inputSection').classList.add('hidden');
+            document.getElementById('thinking').classList.remove('hidden');
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('noCredits').classList.add('hidden');
+
+            try {
+                const res = await fetch(`${CONFIG.SUPABASE_URL}/functions/v1/${CONFIG.FUNCTION_NAME}`, {
+                    method: 'POST',
+                    headers: { 
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${CONFIG.SUPABASE_ANON_KEY}`
+},
+                    body: JSON.stringify({
+                        userEmail: email,
+                        qimenData: qimenData,
+                        question: question,
+                        yearFate: yearFate
+                    })
+                });
+
+                const data = await res.json();
+                document.getElementById('thinking').classList.add('hidden');
+
+                if (data.error === "额度不足") {
+                    document.getElementById('noCredits').classList.remove('hidden');
+                    document.getElementById('displayCredits').textContent = '0';
+                } else if (data.success) {
+                    document.getElementById('resultSection').classList.remove('hidden');
+                    document.getElementById('resultContent').textContent = data.result;
+                    document.getElementById('displayCredits').textContent = data.remainingCredits;
+                } else {
+                    alert('出错了：' + (data.error || '未知错误'));
+                    document.getElementById('inputSection').classList.remove('hidden');
+                }
+
+            } catch (e) {
+                alert('网络错误，请检查配置是否正确');
+                console.error(e);
+                document.getElementById('thinking').classList.add('hidden');
+                document.getElementById('inputSection').classList.remove('hidden');
+            }
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('inputSection').classList.remove('hidden');
+            document.getElementById('qimenData').value = '';
+            document.getElementById('question').value = '';
+            
+            // 重新查询次数
+            const email = document.getElementById('userEmail').value;
+            if (email) checkCredits(email);
+        }
+    </script>
+</body>
+</html>
